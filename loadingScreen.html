@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Scroll Scrubbing</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <style>
+        /* Added a simple loading screen style */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: #111;
+            z-index: 100;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 2em;
+        }
+
+        body {
+            margin: 0;
+            font-family: sans-serif;
+            height: 400vh;
+            background-color: #111;
+        }
+
+        #video-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: -1;
+        }
+
+        #scroll-content {
+            position: relative;
+            z-index: 1;
+            padding: 50px;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .content-section {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        h1 { font-size: 4em; }
+        p { font-size: 1.5em; }
+    </style>
+</head>
+<body>
+    <!-- Added a loading screen div -->
+    <div id="loading-screen">
+        <p>Loading Video...</p>
+    </div>
+
+    <video id="video-background" muted playsinline preload="auto">
+        <!-- <source src="path/to/your-video.webm" type="video/webm"> -->
+        <source src="videos/construction_timelapse_output_1g.mp4" type="video/mp4">
+    </video>
+
+    <div id="scroll-content">
+         <div class="content-section">
+            <h1>Scroll Down</h1>
+            <p>The video will play as you scroll.</p>
+        </div>
+        <div class="content-section">
+            <h2>The story continues...</h2>
+            <p>Each scroll reveals a new moment.</p>
+        </div>
+        <div class="content-section">
+            <h2>Revealing the details.</h2>
+            <p>This technique is great for product showcases.</p>
+        </div>
+        <div class="content-section">
+            <h2>The End.</h2>
+            <p>Scroll up to go back in time.</p>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const video = document.getElementById('video-background');
+        const loader = document.getElementById('loading-screen');
+
+        let videoScrubber = {
+            frame: 0
+        };
+
+        // Initially hide the ability to scroll while video loads
+        document.body.style.overflow = 'hidden';
+
+
+        // ==========================================================================
+        // THE FIX IS HERE
+        // We only need ONE event listener: 'canplaythrough'.
+        // By the time this event fires, the video's metadata (like .duration)
+        // is already loaded and available. So, we can remove the 'loadedmetadata'
+        // listener entirely and just build our timeline here.
+        // ==========================================================================
+        video.addEventListener('canplaythrough', () => {
+            // Step 1: Video is ready, hide the loader and enable scrolling
+            loader.style.display = 'none';
+            document.body.style.overflow = '';
+
+            // Step 2: Create the anime.js timeline now that we know video.duration is valid
+            const timeline = anime.timeline({
+                autoplay: false,
+                easing: 'linear',
+            });
+
+            timeline.add({
+                targets: videoScrubber,
+                frame: video.duration,
+                update: () => {
+                    video.currentTime = videoScrubber.frame;
+                }
+            });
+
+            // Step 3: Set up the scroll listener (using the requestAnimationFrame optimization)
+            let isTicking = false;
+            window.addEventListener('scroll', () => {
+                if (!isTicking) {
+                    window.requestAnimationFrame(() => {
+                        const scrollHeight = document.body.scrollHeight - window.innerHeight;
+                        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+                        // Add a check to prevent division by zero if scrollHeight is 0
+                        const scrollPercent = scrollHeight > 0 ? scrollTop / scrollHeight : 0;
+                        
+                        timeline.seek(timeline.duration * scrollPercent);
+                        isTicking = false;
+                    });
+                    isTicking = true;
+                }
+            });
+        });
+
+        // Add a fallback for if the video fails to load
+        video.addEventListener('error', () => {
+            loader.innerHTML = "<p>Error: Could not load video.</p>";
+        });
+    });
+    </script>
+</body>
+</html>

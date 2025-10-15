@@ -1,0 +1,10 @@
+ffmpeg -i input.mp4 -movflags faststart -pix_fmt yuv420p -vf "scale=1920:-1" -g 15 output.mp4
+
+ffmpeg -i construction_timelapse.mp4 -movflags faststart -pix_fmt yuv420p -vf "scale=1920:-1" -g 1 construction_timelapse_output_1g.mp4
+
+
+-i input.mp4: Your source video.
+-movflags faststart: Crucial for web video. Moves metadata to the beginning of the file so it can start playing before it's fully downloaded.
+-pix_fmt yuv420p: Ensures compatibility with most players.
+-vf "scale=1920:-1": Resizes to 1080p width, maintaining aspect ratio.
+-g 15: This is the key! It sets a keyframe every 15 frames. For a 30fps video, that's a keyframe every half-second. For ultimate (but large file size) smoothness, you could use -g 1, which makes every frame a keyframe.

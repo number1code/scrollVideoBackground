@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Scroll Scrubbing</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <style>
+        /* Teacher's Comment: The body is our scroll container. We need to give it
+           a specific height to create the scrollable area. 400vh means it's
+           4 times the height of the viewport. */
+        body {
+            margin: 0;
+            font-family: sans-serif;
+            height: 400vh; /* << CRITICAL: Creates the scrollable space */
+            background-color: #111;
+        }
+
+        /* Teacher's Comment: The video is positioned using `fixed` so it stays
+           locked to the viewport and doesn't scroll with the page. z-index: -1
+           ensures it stays behind all other content. `object-fit: cover` makes
+           the video fill the entire screen without being stretched or squashed. */
+        #video-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: -1;
+        }
+
+        /* Teacher's Comment: This is the container for the text content that will
+           scroll "over" the video. We give it a high z-index to ensure it's on top.
+           The text color and shadow make it readable against a potentially busy video. */
+        #scroll-content {
+            position: relative;
+            z-index: 1;
+            padding: 50px;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .content-section {
+            height: 100vh; /* Each section takes up a full screen height */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        h1 { font-size: 4em; }
+        p { font-size: 1.5em; }
+
+    </style>
+</head>
+<body>
+    <!--
+        Teacher's Comment: The video element setup is important.
+        - `muted`: Required for autoplay in most modern browsers.
+        - `playsinline`: Prevents fullscreen on iOS.
+        - `preload="auto"`: Hints to the browser to download the video file ASAP.
+        - We provide two <source> tags for maximum browser compatibility.
+    -->
+    <video id="video-background" muted playsinline preload="auto">
+        <source src="videos/construction_timelapse_output_1g.mp4" type="video/webm">
+        <!-- <source src="videos/Iron-Howl-full-720.mp4" type="video/mp4"> -->
+    </video>
+
+    <div id="scroll-content">
+        <div class="content-section">
+            <h1>Scroll Down</h1>
+            <p>The video will play as you scroll.</p>
+        </div>
+        <div class="content-section">
+            <h2>The story continues...</h2>
+            <p>Each scroll reveals a new moment.</p>
+        </div>
+        <div class="content-section">
+            <h2>Revealing the details.</h2>
+            <p>This technique is great for product showcases.</p>
+        </div>
+        <div class="content-section">
+            <h2>The End.</h2>
+            <p>Scroll up to go back in time.</p>
+        </div>
+    </div>
+
+    <script>
+    // Teacher's Comment: We wrap our code in a DOMContentLoaded listener to ensure
+    // all HTML elements are available before we try to manipulate them.
+    document.addEventListener('DOMContentLoaded', () => {
+        const video = document.getElementById('video-background');
+
+        // Teacher's Comment: This is our "dummy" object. We will animate the `frame`
+        // property of this object, which will then be used to update the video's time.
+        let videoScrubber = {
+            frame: 0
+        };
+
+        // Teacher's Comment: CRITICAL STEP. We must wait for the video's metadata to
+        // load before we can get its duration. Without this, `video.duration` would be NaN.
+        video.addEventListener('loadedmetadata', () => {
+
+            // Teacher's Comment: Here we create our main Anime.js timeline.
+            const timeline = anime.timeline({
+                autoplay: false, // We will control the playback manually
+                easing: 'linear', // Use linear easing for a direct 1:1 mapping with scroll
+            });
+
+            // Add an animation to the timeline
+            timeline.add({
+                targets: videoScrubber,
+                // Animate the 'frame' property from 0 to the video's total duration
+                frame: video.duration,
+                // The update callback is the magic. It's called on every frame of the animation.
+                update: () => {
+                    // Here, we sync the video's currentTime with our animated 'frame' value.
+                    video.currentTime = videoScrubber.frame;
+                }
+            });
+            
+            let isTicking = false;
+
+            window.addEventListener('scroll', () => {
+                if (!isTicking) {
+                    window.requestAnimationFrame(() => {
+                        const scrollHeight = document.body.scrollHeight - window.innerHeight;
+                        const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+                        const scrollPercent = scrollTop / scrollHeight;
+                        timeline.seek(timeline.duration * scrollPercent);
+                        isTicking = false;
+                    });
+                    isTicking = true;
+                }
+            });
+
+            // // Teacher's Comment: This is our scroll event listener. It will fire every
+            // // time the user scrolls the page.
+            // window.addEventListener('scroll', () => {
+            //     // Calculate the total scrollable height.
+            //     // It's the total height of the body minus the height of the viewport.
+            //     const scrollHeight = document.body.scrollHeight - window.innerHeight;
+
+            //     // Get the current vertical scroll position.
+            //     const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+
+            //     // Calculate the scroll percentage (a value between 0 and 1).
+            //     const scrollPercent = scrollTop / scrollHeight;
+
+            //     // Use the scroll percentage to "seek" to a specific point in our animation.
+            //     // `timeline.duration` is the total length of our animation in milliseconds.
+            //     timeline.seek(timeline.duration * scrollPercent);
+            // });
+        });
+    });
+    </script>
+</body>
+</html>
